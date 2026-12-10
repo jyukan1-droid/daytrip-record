@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#173b57">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<title>日帰り出張記録</title>
+<style>
+:root{font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#1d2935;background:#f3f6f8}
+*{box-sizing:border-box}body{margin:0;padding:14px;max-width:900px;margin-inline:auto}
+header{background:#173b57;color:white;padding:18px;border-radius:16px;margin-bottom:14px}
+h1{font-size:22px;margin:0 0 5px}header p{margin:0;color:#d8e5ed;font-size:13px}
+.card{background:white;border-radius:14px;padding:16px;margin:12px 0;box-shadow:0 2px 10px #142b3b0c}
+h2{font-size:17px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-size:13px;font-weight:650;margin-bottom:5px}
+input{width:100%;padding:12px;border:1px solid #cbd5dc;border-radius:9px;font-size:16px;background:#fff;min-width:0}
+.full{grid-column:1/-1}
+button{border:0;border-radius:10px;padding:12px 15px;font-size:15px;font-weight:700;cursor:pointer}
+.primary{background:#176b9a;color:white;width:100%;margin-top:14px}
+.secondary{background:#e8f0f5;color:#173b57}
+.danger{background:#fff0ee;color:#a53225}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.stat{background:#f1f6f9;border-radius:10px;padding:12px}
+.stat small{display:block;color:#647581;font-size:12px}.stat strong{font-size:18px;display:block;margin-top:4px;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 7px;border-bottom:1px solid #e4eaee;text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.tablewrap{overflow-x:auto}
+.months td:first-child,.months th:first-child{text-align:left}
+.muted{color:#657783;font-size:12px}
+.record{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f2}
+.record:last-child{border:0}.record b{display:block}.record small{color:#647581}
+.record button{padding:7px 10px;font-size:12px}
+@media(max-width:520px){body{padding:10px}.grid{gap:9px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.card{padding:13px}}
+@media print{
+ body{max-width:none;background:white;padding:0;color:#000}
+ header,.entry,.actions,.record button,.settings,.no-print{display:none!important}
+ .card{box-shadow:none;border:1px solid #bbb;border-radius:0;break-inside:avoid;margin:8px 0;padding:10px}
+ h2{font-size:14px;margin-bottom:8px}
+ table{font-size:10px}th,td{padding:5px 4px}
+ .print-title{display:block!important}
+ @page{size:A4 portrait;margin:12mm}
+}
+.print-title{display:none}
+</style>
+</head>
+<body>
+<header><h1>日帰り出張記録</h1><p>出張記録・走行距離・金額を月別／年間で自動集計</p></header>
+
+<section class="card entry">
+<h2>出張を記録する</h2>
+<div class="grid">
+ <div><label for="date">日付</label><input id="date" type="date"></div>
+ <div><label for="amount">金額（円）</label><input id="amount" type="number" min="0" step="1" inputmode="numeric" placeholder="例：2500"></div>
+ <div><label for="start">出発メーター（km）</label><input id="start" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：45210"></div>
+ <div><label for="end">帰社メーター（km）</label><input id="end" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：45326"></div>
+ <div class="full"><label for="destination">出張先</label><input id="destination" type="text" maxlength="100" placeholder="例：北九州市小倉北区"></div>
+ <div class="full"><label for="note">用件・備考（任意）</label><input id="note" type="text" maxlength="100" placeholder="例：現場打合せ"></div>
+</div>
+<button class="primary" id="save">記録を追加</button>
+<p class="muted">走行距離は「帰社メーター − 出発メーター」で自動計算します。</p>
+</section>
+
+<section class="card settings">
+<h2>会社・社員情報／集計設定</h2>
+<div class="grid">
+ <div class="full"><label for="company">会社名</label><input id="company" type="text" maxlength="80" placeholder="会社名"></div>
+ <div><label for="employee">社員名</label><input id="employee" type="text" maxlength="40" placeholder="社員名"></div>
+ <div><label for="vehicle">車両番号</label><input id="vehicle" type="text" maxlength="30" placeholder="例：福岡 300 あ 1234"></div>
+ <div><label for="year">集計する年</label><input id="year" type="number" min="2000" max="2100"></div>
+ <div><label for="amountLabel">金額項目名（任意）</label><input id="amountLabel" type="text" maxlength="20" value="出張金額"></div>
+</div>
+<div class="actions" style="margin-top:12px">
+ <button class="secondary" id="excel">Excel（.xlsx）出力</button>
+ <button class="secondary" id="print">A4印刷</button>
+ <button class="secondary" id="backup">データを書き出す</button>
+ <button class="secondary" id="restore">データを読み込む</button>
+ <input id="file" type="file" accept="application/json" hidden>
+</div>
+<p class="muted">記録はこのブラウザ内に保存されます。機種変更・ブラウザ変更に備えて、定期的にデータを書き出してください。</p>
+</section>
+
+<div class="print-title"><h2>日帰り出張記録・月別集計</h2><p id="printProfile"></p><p id="printYear"></p></div>
+<section class="card">
+<h2>年間集計</h2>
+<div class="stats">
+ <div class="stat"><small>出張回数</small><strong id="totalTrips">0 回</strong></div>
+ <div class="stat"><small>年間走行距離</small><strong id="totalKm">0 km</strong></div>
+ <div class="stat"><small id="totalAmountLabel">年間出張金額</small><strong id="totalAmount">¥0</strong></div>
+</div>
+</section>
+<section class="card">
+<h2>月別集計</h2>
+<div class="tablewrap"><table class="months">
+<thead><tr><th>月</th><th>回数</th><th>走行距離</th><th id="monthAmountHead">金額</th></tr></thead>
+<tbody id="monthly"></tbody>
+<tfoot id="monthlyFoot"></tfoot>
+</table></div>
+</section>
+<section class="card">
+<h2>出張記録一覧</h2>
+<div id="records"><p class="muted">まだ記録がありません。</p></div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const KEY='daytrip_records_v1';
+const PROFILE_KEY='daytrip_profile_v1';
+let profile={company:'',employee:'',vehicle:''};
+try{profile=Object.assign(profile,JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'))}catch(e){}
+let records=[];
+try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
+const today=new Date();
+$('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
+$('year').value=today.getFullYear();
+$('company').value=profile.company||'';$('employee').value=profile.employee||'';$('vehicle').value=profile.vehicle||'';
+const yen=n=>'¥'+Math.round(n||0).toLocaleString('ja-JP');
+const num=n=>(n||0).toLocaleString('ja-JP',{maximumFractionDigits:1});
+function saveLocal(){localStorage.setItem(KEY,JSON.stringify(records))}
+function saveProfile(){profile={company:$('company').value.trim(),employee:$('employee').value.trim(),vehicle:$('vehicle').value.trim()};localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}
+function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function current(){return records.filter(r=>r.date&&Number(r.date.slice(0,4))===Number($('year').value)).sort((a,b)=>a.date.localeCompare(b.date))}
+function render(){
+ const rs=current(), label=$('amountLabel').value.trim()||'出張金額';
+ const trips=rs.length, km=rs.reduce((s,r)=>s+r.km,0), amount=rs.reduce((s,r)=>s+r.amount,0);
+ $('totalTrips').textContent=trips+' 回';$('totalKm').textContent=num(km)+' km';$('totalAmount').textContent=yen(amount);
+ $('totalAmountLabel').textContent='年間'+label;$('monthAmountHead').textContent=label;$('printYear').textContent=$('year').value+'年';
+ $('printProfile').textContent=[profile.company,profile.employee?'社員：'+profile.employee:'',profile.vehicle?'車両：'+profile.vehicle:''].filter(Boolean).join('　／　');
+ let body='',totTrips=0,totKm=0,totAmount=0;
+ for(let m=1;m<=12;m++){
+  const a=rs.filter(r=>Number(r.date.slice(5,7))===m), t=a.length,k=a.reduce((s,r)=>s+r.km,0),v=a.reduce((s,r)=>s+r.amount,0);
+  totTrips+=t;totKm+=k;totAmount+=v;
+  body+=`<tr><td>${m}月</td><td>${t}</td><td>${num(k)} km</td><td>${yen(v)}</td></tr>`;
+ }
+ $('monthly').innerHTML=body;
+ $('monthlyFoot').innerHTML=`<tr><th>年間合計</th><th>${totTrips}</th><th>${num(totKm)} km</th><th>${yen(totAmount)}</th></tr>`;
+ $('records').innerHTML=rs.length?rs.slice().reverse().map(r=>`<div class="record"><div><b>${escapeHtml(r.date)}　${num(r.km)} km　${yen(r.amount)}</b><small>出張先：${escapeHtml(r.destination||'未入力')} ／ ${escapeHtml(r.note||'備考なし')} ／ ${num(r.start)} → ${num(r.end)} km</small></div><button class="danger" onclick="removeRecord('${r.id}')">削除</button></div>`).join(''):'<p class="muted">この年の記録はありません。</p>';
+}
+function removeRecord(id){if(confirm('この記録を削除しますか？')){records=records.filter(r=>r.id!==id);saveLocal();render()}}
+$('save').addEventListener('click',()=>{
+ const date=$('date').value,start=Number($('start').value),end=Number($('end').value),amount=Number($('amount').value||0);
+ if(!date||$('start').value===''||$('end').value===''){alert('日付・出発メーター・帰社メーターを入力してください。');return}
+ if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||amount<0){alert('メーターまたは金額を確認してください。帰社メーターは出発メーター以上にしてください。');return}
+ saveProfile();
+ records.push({id:String(Date.now())+Math.random().toString(16).slice(2),date,start,end,km:Math.round((end-start)*10)/10,amount,destination:$('destination').value.trim(),note:$('note').value.trim(),company:profile.company,employee:profile.employee,vehicle:profile.vehicle});
+ saveLocal();$('year').value=Number(date.slice(0,4));$('start').value='';$('end').value='';$('amount').value='';$('destination').value='';$('note').value='';render();
+});
+$('year').addEventListener('input',render);$('amountLabel').addEventListener('input',render);
+['company','employee','vehicle'].forEach(id=>$(id).addEventListener('change',()=>{saveProfile();render()}));
+$('print').addEventListener('click',()=>window.print());
+$('backup').addEventListener('click',()=>{
+ const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download='日帰り出張記録_backup.json';a.click();URL.revokeObjectURL(a.href);
+});
+$('restore').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();if(confirm('現在の記録を読み込んだデータで置き換えますか？')){records=data;saveLocal();render()}}
+ catch(err){alert('読み込めませんでした。正しいバックアップファイルを選んでください。')}e.target.value='';
+});
+$('excel').addEventListener('click',()=>{
+ if(!window.XLSX){alert('Excel出力ライブラリを読み込めません。インターネット接続を確認してください。');return}
+ const rs=current(),year=Number($('year').value),label=$('amountLabel').value.trim()||'出張金額';
+ const wb=XLSX.utils.book_new();
+ const detail=[['会社名','社員名','車両番号','日付','出張先','用件・備考','出発メーター(km)','帰社メーター(km)','走行距離(km)',label+'(円)'],
+ ...rs.map(r=>[r.company??profile.company,r.employee??profile.employee,r.vehicle??profile.vehicle,r.date,r.destination||'',r.note||'',r.start,r.end,r.km,r.amount])];
+ const ws=XLSX.utils.aoa_to_sheet([['会社名',profile.company,'社員名',profile.employee,'車両番号',profile.vehicle],[],...detail]);
+ ws['!cols']=[{wch:18},{wch:16},{wch:18},{wch:14},{wch:24},{wch:24},{wch:18},{wch:18},{wch:16},{wch:18}];
+ ws['!autofilter']={ref:`A3:J${Math.max(3,detail.length+2)}`};
+ ws['!pageSetup']={paperSize:9,orientation:'portrait',fitToWidth:1,fitToHeight:0};
+ ws['!margins']={left:0.25,right:0.25,top:0.5,bottom:0.5,header:0.2,footer:0.2};
+ XLSX.utils.book_append_sheet(wb,ws,'出張記録');
+ const monthly=[['月','出張回数','走行距離(km)',label+'(円)']];
+ for(let m=1;m<=12;m++){const a=rs.filter(r=>Number(r.date.slice(5,7))===m);monthly.push([m+'月',a.length,a.reduce((s,r)=>s+r.km,0),a.reduce((s,r)=>s+r.amount,0)])}
+ monthly.push(['年間合計',rs.length,rs.reduce((s,r)=>s+r.km,0),rs.reduce((s,r)=>s+r.amount,0)]);
+ const ms=XLSX.utils.aoa_to_sheet([['日帰り出張 月別集計 '+year+'年'],[],...monthly]);
+ ms['!cols']=[{wch:16},{wch:16},{wch:20},{wch:22}];
+ ms['!pageSetup']={paperSize:9,orientation:'portrait',fitToWidth:1,fitToHeight:1};
+ ms['!margins']={left:0.3,right:0.3,top:0.5,bottom:0.5,header:0.2,footer:0.2};
+ ms['A1'].v='日帰り出張 月別集計 '+year+'年';ms['A2']={t:'s',v:'会社：'+profile.company+'　社員：'+profile.employee+'　車両：'+profile.vehicle};
+ XLSX.utils.book_append_sheet(wb,ms,'月別集計');
+ const annual=[['対象年','出張回数','年間走行距離(km)',label+'(円)'],[year,rs.length,rs.reduce((s,r)=>s+r.km,0),rs.reduce((s,r)=>s+r.amount,0)]];
+ const as=XLSX.utils.aoa_to_sheet([['日帰り出張 年間集計'],['会社名',profile.company,'社員名',profile.employee,'車両番号',profile.vehicle],[],...annual]);
+ as['!cols']=[{wch:16},{wch:16},{wch:24},{wch:22}];
+ as['!pageSetup']={paperSize:9,orientation:'portrait',fitToWidth:1,fitToHeight:1};
+ as['!margins']={left:0.3,right:0.3,top:0.5,bottom:0.5,header:0.2,footer:0.2};
+ XLSX.utils.book_append_sheet(wb,as,'年間集計');
+ XLSX.writeFile(wb,`日帰り出張記録_${year}年.xlsx`);
+});
+render();
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker registration failed:', err));
+  });
+}
+</script>
+</body></html>
