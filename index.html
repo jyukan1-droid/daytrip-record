@@ -41,13 +41,24 @@ th:first-child,td:first-child{text-align:left}
 @media(max-width:520px){body{padding:10px}.grid{gap:9px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.card{padding:13px}}
 @media print{
  body{max-width:none;background:white;padding:0;color:#000}
- header,.entry,.actions,.record button,.settings,.no-print{display:none!important}
- .card{box-shadow:none;border:1px solid #bbb;border-radius:0;break-inside:avoid;margin:8px 0;padding:10px}
- h2{font-size:14px;margin-bottom:8px}
- table{font-size:10px}th,td{padding:5px 4px}
- .print-title{display:block!important}
- @page{size:A4 portrait;margin:12mm}
+ header,.entry,.actions,.record button,.settings,.no-print,.annual-card,.monthly-card,.records-card,.monthly-detail-card{display:none!important}
+ .card{box-shadow:none;border:0;border-radius:0;break-inside:avoid;margin:0;padding:0}
+ h2{font-size:14px;margin-bottom:6px}
+ table{font-size:9px}th,td{padding:3px 4px}
+ .print-title{display:none!important}
+ body.print-monthly .monthly-detail-card{display:block!important}
+ body.print-monthly .monthly-detail-card table{font-size:8px;table-layout:fixed;width:100%}
+ body.print-monthly .monthly-detail-card th,body.print-monthly .monthly-detail-card td{padding:2px 3px;white-space:normal;overflow-wrap:anywhere}
+ body.print-monthly .monthly-detail-card .detail-date{width:12%}
+ body.print-monthly .monthly-detail-card .detail-destination{width:19%}
+ body.print-monthly .monthly-detail-card .detail-note{width:25%}
+ body.print-monthly .monthly-detail-card .detail-km{width:10%}
+ body.print-monthly .monthly-detail-card .detail-hours{width:10%}
+ body.print-monthly .monthly-detail-card .detail-amount{width:12%}
+ body.print-monthly .monthly-detail-card .detail-sign{width:12%}
+ @page{size:A4 landscape;margin:8mm}
 }
+
 .print-title{display:none}
 </style>
 </head>
@@ -59,13 +70,13 @@ th:first-child,td:first-child{text-align:left}
 <div class="grid">
  <div><label for="date">日付</label><input id="date" type="date"></div>
  <div><label for="amount">金額（円）</label><input id="amount" type="number" min="0" step="1" inputmode="numeric" placeholder="例：2500"></div>
- <div><label for="start">出発メーター（km）</label><input id="start" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：45210"></div>
- <div><label for="end">帰社メーター（km）</label><input id="end" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：45326"></div>
+ <div><label for="km">走行距離（km）</label><input id="km" type="number" min="0" step="0.1" inputmode="decimal" placeholder="例：116"></div>
+ <div><label for="outingHours">外出時間（時間）</label><input id="outingHours" type="number" min="0" step="0.25" inputmode="decimal" placeholder="例：8.5"></div>
  <div class="full"><label for="destination">出張先</label><input id="destination" type="text" maxlength="100" placeholder="例：北九州市小倉北区"></div>
  <div class="full"><label for="note">用件・備考（任意）</label><input id="note" type="text" maxlength="100" placeholder="例：現場打合せ"></div>
 </div>
 <button class="primary" id="save">記録を追加</button>
-<p class="muted">走行距離は「帰社メーター − 出発メーター」で自動計算します。</p>
+<p class="muted">走行距離と外出時間は、実績を直接入力してください。外出時間は「時間」で入力します（例：8時間30分なら8.5）。</p>
 </section>
 
 <section class="card settings">
@@ -84,27 +95,51 @@ th:first-child,td:first-child{text-align:left}
  <button class="secondary" id="restore">データを読み込む</button>
  <input id="file" type="file" accept="application/json" hidden>
 </div>
-<p class="muted">記録はこのブラウザ内に保存されます。機種変更・ブラウザ変更に備えて、定期的にデータを書き出してください。</p>
+<div style="border-top:1px solid #e4eaee;margin-top:14px;padding-top:12px">
+ <h2 style="margin-bottom:8px">Googleドライブ連携</h2>
+ <div class="grid">
+  <div class="full"><label for="driveUrl">Apps Script ウェブアプリURL</label><input id="driveUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"></div>
+  <div class="full"><label for="driveToken">バックアップ認証キー</label><input id="driveToken" type="password" placeholder="Apps Scriptに設定したキー"></div>
+ </div>
+ <div class="actions" style="margin-top:10px"><button class="secondary" id="driveSave">連携設定を保存</button><button class="secondary" id="driveBackup">Googleドライブへ保存</button><button class="secondary" id="driveRestore">Googleドライブから復元</button></div>
+ <p class="muted">初回のみ、同梱の Code.gs をGoogle Apps Scriptに貼り付けてウェブアプリとして公開します。詳しくはZIP内のREADMEを確認してください。</p>
+ </div>
+ <p class="muted">記録はこのブラウザ内に保存されます。機種変更・ブラウザ変更に備え、GoogleドライブまたはJSONファイルに定期バックアップしてください。</p>
 </section>
 
 <div class="print-title"><h2>日帰り出張記録・月別集計</h2><p id="printProfile"></p><p id="printYear"></p></div>
-<section class="card">
+<section class="card annual-card">
 <h2>年間集計</h2>
 <div class="stats">
  <div class="stat"><small>出張回数</small><strong id="totalTrips">0 回</strong></div>
  <div class="stat"><small>年間走行距離</small><strong id="totalKm">0 km</strong></div>
+ <div class="stat"><small>年間外出時間</small><strong id="totalHours">0 時間</strong></div>
  <div class="stat"><small id="totalAmountLabel">年間出張金額</small><strong id="totalAmount">¥0</strong></div>
 </div>
 </section>
-<section class="card">
+<section class="card monthly-card">
 <h2>月別集計</h2>
 <div class="tablewrap"><table class="months">
-<thead><tr><th>月</th><th>回数</th><th>走行距離</th><th id="monthAmountHead">金額</th></tr></thead>
+<thead><tr><th>月</th><th>回数</th><th>走行距離</th><th>外出時間</th><th id="monthAmountHead">金額</th></tr></thead>
 <tbody id="monthly"></tbody>
 <tfoot id="monthlyFoot"></tfoot>
 </table></div>
 </section>
-<section class="card">
+<section class="card monthly-detail-card">
+<h2>月別出張明細（A4印刷）</h2>
+<div class="actions no-print" style="align-items:end;margin-bottom:10px">
+ <div><label for="detailMonth">対象年月</label><input id="detailMonth" type="month"></div>
+ <button class="secondary" id="printMonth">この月の明細をA4印刷</button>
+</div>
+<p id="detailProfile" class="muted"></p>
+<h2 id="detailHeading">出張明細</h2>
+<div class="tablewrap"><table>
+<thead><tr><th class="detail-date">日付</th><th class="detail-destination">出張先</th><th class="detail-note">用件・備考</th><th class="detail-km">距離(km)</th><th class="detail-hours">外出時間</th><th class="detail-amount">金額</th><th class="detail-sign">確認</th></tr></thead>
+<tbody id="detailRows"></tbody><tfoot id="detailFoot"></tfoot>
+</table></div>
+</section>
+
+<section class="card records-card">
 <h2>出張記録一覧</h2>
 <div id="records"><p class="muted">まだ記録がありません。</p></div>
 </section>
@@ -120,7 +155,7 @@ let records=[];
 try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
 const today=new Date();
 $('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-$('year').value=today.getFullYear();
+$('year').value=today.getFullYear();$('detailMonth').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
 $('company').value=profile.company||'';$('employee').value=profile.employee||'';$('vehicle').value=profile.vehicle||'';
 const yen=n=>'¥'+Math.round(n||0).toLocaleString('ja-JP');
 const num=n=>(n||0).toLocaleString('ja-JP',{maximumFractionDigits:1});
@@ -130,32 +165,66 @@ function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;',
 function current(){return records.filter(r=>r.date&&Number(r.date.slice(0,4))===Number($('year').value)).sort((a,b)=>a.date.localeCompare(b.date))}
 function render(){
  const rs=current(), label=$('amountLabel').value.trim()||'出張金額';
- const trips=rs.length, km=rs.reduce((s,r)=>s+r.km,0), amount=rs.reduce((s,r)=>s+r.amount,0);
- $('totalTrips').textContent=trips+' 回';$('totalKm').textContent=num(km)+' km';$('totalAmount').textContent=yen(amount);
+ const trips=rs.length, km=rs.reduce((s,r)=>s+Number(r.km||0),0), hours=rs.reduce((s,r)=>s+Number(r.outingHours||0),0), amount=rs.reduce((s,r)=>s+Number(r.amount||0),0);
+ $('totalTrips').textContent=trips+' 回';$('totalKm').textContent=num(km)+' km';$('totalHours').textContent=num(hours)+' 時間';$('totalAmount').textContent=yen(amount);
  $('totalAmountLabel').textContent='年間'+label;$('monthAmountHead').textContent=label;$('printYear').textContent=$('year').value+'年';
  $('printProfile').textContent=[profile.company,profile.employee?'社員：'+profile.employee:'',profile.vehicle?'車両：'+profile.vehicle:''].filter(Boolean).join('　／　');
- let body='',totTrips=0,totKm=0,totAmount=0;
+ let body='',totTrips=0,totKm=0,totHours=0,totAmount=0;
  for(let m=1;m<=12;m++){
-  const a=rs.filter(r=>Number(r.date.slice(5,7))===m), t=a.length,k=a.reduce((s,r)=>s+r.km,0),v=a.reduce((s,r)=>s+r.amount,0);
-  totTrips+=t;totKm+=k;totAmount+=v;
-  body+=`<tr><td>${m}月</td><td>${t}</td><td>${num(k)} km</td><td>${yen(v)}</td></tr>`;
+  const a=rs.filter(r=>Number(r.date.slice(5,7))===m), t=a.length,k=a.reduce((s,r)=>s+Number(r.km||0),0),h=a.reduce((s,r)=>s+Number(r.outingHours||0),0),v=a.reduce((s,r)=>s+Number(r.amount||0),0);
+  totTrips+=t;totKm+=k;totHours+=h;totAmount+=v;
+  body+=`<tr><td>${m}月</td><td>${t}</td><td>${num(k)} km</td><td>${num(h)} 時間</td><td>${yen(v)}</td></tr>`;
  }
  $('monthly').innerHTML=body;
- $('monthlyFoot').innerHTML=`<tr><th>年間合計</th><th>${totTrips}</th><th>${num(totKm)} km</th><th>${yen(totAmount)}</th></tr>`;
- $('records').innerHTML=rs.length?rs.slice().reverse().map(r=>`<div class="record"><div><b>${escapeHtml(r.date)}　${num(r.km)} km　${yen(r.amount)}</b><small>出張先：${escapeHtml(r.destination||'未入力')} ／ ${escapeHtml(r.note||'備考なし')} ／ ${num(r.start)} → ${num(r.end)} km</small></div><button class="danger" onclick="removeRecord('${r.id}')">削除</button></div>`).join(''):'<p class="muted">この年の記録はありません。</p>';
+ $('monthlyFoot').innerHTML=`<tr><th>年間合計</th><th>${totTrips}</th><th>${num(totKm)} km</th><th>${num(totHours)} 時間</th><th>${yen(totAmount)}</th></tr>`;
+ $('records').innerHTML=rs.length?rs.slice().reverse().map(r=>`<div class="record"><div><b>${escapeHtml(r.date)}　${num(r.km)} km　外出 ${num(r.outingHours||0)} 時間　${yen(r.amount)}</b><small>出張先：${escapeHtml(r.destination||'未入力')} ／ ${escapeHtml(r.note||'備考なし')}</small></div><button class="danger" onclick="removeRecord('${r.id}')">削除</button></div>`).join(''):'<p class="muted">この年の記録はありません。</p>';
+ renderMonthlyDetail();
 }
+function renderMonthlyDetail(){
+ const month=$('detailMonth').value || (today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0'));
+ const a=records.filter(r=>r.date&&r.date.slice(0,7)===month).sort((x,y)=>x.date.localeCompare(y.date));
+ const label=$('amountLabel').value.trim()||'出張金額';
+ $('detailHeading').textContent=month.replace('-','年')+'月 出張明細';
+ $('detailProfile').textContent=[profile.company,profile.employee?'社員：'+profile.employee:'',profile.vehicle?'車両：'+profile.vehicle:''].filter(Boolean).join('　／　');
+ $('detailRows').innerHTML=a.length?a.map(r=>`<tr><td>${escapeHtml(r.date.slice(5))}</td><td>${escapeHtml(r.destination||'')}</td><td>${escapeHtml(r.note||'')}</td><td>${num(r.km)}</td><td>${num(r.outingHours||0)}h</td><td>${yen(r.amount)}</td><td></td></tr>`).join(''):'<tr><td colspan="7">該当月の出張記録はありません。</td></tr>';
+ const km=a.reduce((s,r)=>s+Number(r.km||0),0),hours=a.reduce((s,r)=>s+Number(r.outingHours||0),0),amount=a.reduce((s,r)=>s+Number(r.amount||0),0);
+ $('detailFoot').innerHTML=`<tr><th colspan="3">合計（${a.length}件）</th><th>${num(km)} km</th><th>${num(hours)} h</th><th>${yen(amount)}</th><th></th></tr>`;
+}
+
 function removeRecord(id){if(confirm('この記録を削除しますか？')){records=records.filter(r=>r.id!==id);saveLocal();render()}}
 $('save').addEventListener('click',()=>{
- const date=$('date').value,start=Number($('start').value),end=Number($('end').value),amount=Number($('amount').value||0);
- if(!date||$('start').value===''||$('end').value===''){alert('日付・出発メーター・帰社メーターを入力してください。');return}
- if(!Number.isFinite(start)||!Number.isFinite(end)||end<start||amount<0){alert('メーターまたは金額を確認してください。帰社メーターは出発メーター以上にしてください。');return}
+ const date=$('date').value,km=Number($('km').value),outingHours=Number($('outingHours').value),amount=Number($('amount').value||0);
+ if(!date||$('km').value===''||$('outingHours').value===''){alert('日付・走行距離・外出時間を入力してください。');return}
+ if(!Number.isFinite(km)||km<0||!Number.isFinite(outingHours)||outingHours<0||amount<0){alert('走行距離・外出時間・金額を確認してください。');return}
  saveProfile();
- records.push({id:String(Date.now())+Math.random().toString(16).slice(2),date,start,end,km:Math.round((end-start)*10)/10,amount,destination:$('destination').value.trim(),note:$('note').value.trim(),company:profile.company,employee:profile.employee,vehicle:profile.vehicle});
- saveLocal();$('year').value=Number(date.slice(0,4));$('start').value='';$('end').value='';$('amount').value='';$('destination').value='';$('note').value='';render();
+ records.push({id:String(Date.now())+Math.random().toString(16).slice(2),date,km:Math.round(km*10)/10,outingHours,amount,destination:$('destination').value.trim(),note:$('note').value.trim(),company:profile.company,employee:profile.employee,vehicle:profile.vehicle});
+ saveLocal();$('year').value=Number(date.slice(0,4));$('km').value='';$('outingHours').value='';$('amount').value='';$('destination').value='';$('note').value='';render();
 });
 $('year').addEventListener('input',render);$('amountLabel').addEventListener('input',render);
 ['company','employee','vehicle'].forEach(id=>$(id).addEventListener('change',()=>{saveProfile();render()}));
-$('print').addEventListener('click',()=>window.print());
+$('print').addEventListener('click',()=>{document.body.classList.remove('print-monthly');window.print()});
+$('detailMonth').addEventListener('change',renderMonthlyDetail);
+$('printMonth').addEventListener('click',()=>{renderMonthlyDetail();document.body.classList.add('print-monthly');window.print();document.body.classList.remove('print-monthly')});
+window.addEventListener('afterprint',()=>document.body.classList.remove('print-monthly'));
+const DRIVE_CONFIG_KEY='daytrip_drive_config_v1';
+let driveConfig={url:'',token:''};
+try{driveConfig=Object.assign(driveConfig,JSON.parse(localStorage.getItem(DRIVE_CONFIG_KEY)||'{}'))}catch(e){}
+$('driveUrl').value=driveConfig.url||'';$('driveToken').value=driveConfig.token||'';
+$('driveSave').addEventListener('click',()=>{driveConfig={url:$('driveUrl').value.trim(),token:$('driveToken').value.trim()};localStorage.setItem(DRIVE_CONFIG_KEY,JSON.stringify(driveConfig));alert('Googleドライブ連携設定を保存しました。')});
+function checkDriveConfig(){driveConfig={url:$('driveUrl').value.trim(),token:$('driveToken').value.trim()};if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(driveConfig.url)||!driveConfig.token){alert('Apps ScriptのURLと認証キーを入力してください。');return false}localStorage.setItem(DRIVE_CONFIG_KEY,JSON.stringify(driveConfig));return true}
+$('driveBackup').addEventListener('click',()=>{
+ if(!checkDriveConfig())return;
+ const payload={records:records,profile:profile};
+ fetch(driveConfig.url+'?token='+encodeURIComponent(driveConfig.token),{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
+ .then(()=>alert('Googleドライブへバックアップ送信を行いました。初回はGoogle Apps Scriptの実行権限を確認してください。保存先に「日帰り出張記録_GoogleDrive_backup.json」が作成・更新されます。'))
+ .catch(()=>alert('送信できませんでした。URL・認証キー・インターネット接続を確認してください。'));
+});
+$('driveRestore').addEventListener('click',()=>{
+ if(!checkDriveConfig())return;
+ const cb='driveBackupCallback';
+ window[cb]=result=>{delete window[cb];if(!result||!result.ok||!result.data||!Array.isArray(result.data.records)){alert('復元できませんでした：'+(result&&result.message||'バックアップが見つかりません'));return}if(confirm('現在の記録をGoogleドライブのバックアップで置き換えますか？')){records=result.data.records;profile=Object.assign(profile,result.data.profile||{});saveLocal();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));$('company').value=profile.company||'';$('employee').value=profile.employee||'';$('vehicle').value=profile.vehicle||'';render();alert('Googleドライブから復元しました。')}};
+ const sc=document.createElement('script');sc.src=driveConfig.url+'?token='+encodeURIComponent(driveConfig.token)+'&callback='+cb;sc.onerror=()=>{delete window[cb];alert('Googleドライブに接続できません。URL・認証キーを確認してください。')};document.body.appendChild(sc);
+});
 $('backup').addEventListener('click',()=>{
  const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download='日帰り出張記録_backup.json';a.click();URL.revokeObjectURL(a.href);
@@ -170,26 +239,26 @@ $('excel').addEventListener('click',()=>{
  if(!window.XLSX){alert('Excel出力ライブラリを読み込めません。インターネット接続を確認してください。');return}
  const rs=current(),year=Number($('year').value),label=$('amountLabel').value.trim()||'出張金額';
  const wb=XLSX.utils.book_new();
- const detail=[['会社名','社員名','車両番号','日付','出張先','用件・備考','出発メーター(km)','帰社メーター(km)','走行距離(km)',label+'(円)'],
- ...rs.map(r=>[r.company??profile.company,r.employee??profile.employee,r.vehicle??profile.vehicle,r.date,r.destination||'',r.note||'',r.start,r.end,r.km,r.amount])];
+ const detail=[['会社名','社員名','車両番号','日付','出張先','用件・備考','走行距離(km)','外出時間(時間)',label+'(円)'],
+ ...rs.map(r=>[r.company??profile.company,r.employee??profile.employee,r.vehicle??profile.vehicle,r.date,r.destination||'',r.note||'',r.km,Number(r.outingHours||0),r.amount])];
  const ws=XLSX.utils.aoa_to_sheet([['会社名',profile.company,'社員名',profile.employee,'車両番号',profile.vehicle],[],...detail]);
- ws['!cols']=[{wch:18},{wch:16},{wch:18},{wch:14},{wch:24},{wch:24},{wch:18},{wch:18},{wch:16},{wch:18}];
- ws['!autofilter']={ref:`A3:J${Math.max(3,detail.length+2)}`};
+ ws['!cols']=[{wch:18},{wch:16},{wch:18},{wch:14},{wch:24},{wch:24},{wch:16},{wch:18},{wch:18}];
+ ws['!autofilter']={ref:`A3:I${Math.max(3,detail.length+2)}`};
  ws['!pageSetup']={paperSize:9,orientation:'portrait',fitToWidth:1,fitToHeight:0};
  ws['!margins']={left:0.25,right:0.25,top:0.5,bottom:0.5,header:0.2,footer:0.2};
  XLSX.utils.book_append_sheet(wb,ws,'出張記録');
- const monthly=[['月','出張回数','走行距離(km)',label+'(円)']];
- for(let m=1;m<=12;m++){const a=rs.filter(r=>Number(r.date.slice(5,7))===m);monthly.push([m+'月',a.length,a.reduce((s,r)=>s+r.km,0),a.reduce((s,r)=>s+r.amount,0)])}
- monthly.push(['年間合計',rs.length,rs.reduce((s,r)=>s+r.km,0),rs.reduce((s,r)=>s+r.amount,0)]);
+ const monthly=[['月','出張回数','走行距離(km)','外出時間(時間)',label+'(円)']];
+ for(let m=1;m<=12;m++){const a=rs.filter(r=>Number(r.date.slice(5,7))===m);monthly.push([m+'月',a.length,a.reduce((s,r)=>s+Number(r.km||0),0),a.reduce((s,r)=>s+Number(r.outingHours||0),0),a.reduce((s,r)=>s+Number(r.amount||0),0)])}
+ monthly.push(['年間合計',rs.length,rs.reduce((s,r)=>s+Number(r.km||0),0),rs.reduce((s,r)=>s+Number(r.outingHours||0),0),rs.reduce((s,r)=>s+Number(r.amount||0),0)]);
  const ms=XLSX.utils.aoa_to_sheet([['日帰り出張 月別集計 '+year+'年'],[],...monthly]);
- ms['!cols']=[{wch:16},{wch:16},{wch:20},{wch:22}];
+ ms['!cols']=[{wch:16},{wch:16},{wch:20},{wch:20},{wch:22}];
  ms['!pageSetup']={paperSize:9,orientation:'portrait',fitToWidth:1,fitToHeight:1};
  ms['!margins']={left:0.3,right:0.3,top:0.5,bottom:0.5,header:0.2,footer:0.2};
  ms['A1'].v='日帰り出張 月別集計 '+year+'年';ms['A2']={t:'s',v:'会社：'+profile.company+'　社員：'+profile.employee+'　車両：'+profile.vehicle};
  XLSX.utils.book_append_sheet(wb,ms,'月別集計');
- const annual=[['対象年','出張回数','年間走行距離(km)',label+'(円)'],[year,rs.length,rs.reduce((s,r)=>s+r.km,0),rs.reduce((s,r)=>s+r.amount,0)]];
+ const annual=[['対象年','出張回数','年間走行距離(km)','年間外出時間(時間)',label+'(円)'],[year,rs.length,rs.reduce((s,r)=>s+Number(r.km||0),0),rs.reduce((s,r)=>s+Number(r.outingHours||0),0),rs.reduce((s,r)=>s+Number(r.amount||0),0)]];
  const as=XLSX.utils.aoa_to_sheet([['日帰り出張 年間集計'],['会社名',profile.company,'社員名',profile.employee,'車両番号',profile.vehicle],[],...annual]);
- as['!cols']=[{wch:16},{wch:16},{wch:24},{wch:22}];
+ as['!cols']=[{wch:16},{wch:16},{wch:24},{wch:24},{wch:22}];
  as['!pageSetup']={paperSize:9,orientation:'portrait',fitToWidth:1,fitToHeight:1};
  as['!margins']={left:0.3,right:0.3,top:0.5,bottom:0.5,header:0.2,footer:0.2};
  XLSX.utils.book_append_sheet(wb,as,'年間集計');
