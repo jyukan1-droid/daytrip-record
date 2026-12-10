@@ -38,27 +38,17 @@ th:first-child,td:first-child{text-align:left}
 .record{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f2}
 .record:last-child{border:0}.record b{display:block}.record small{color:#647581}
 .record button{padding:7px 10px;font-size:12px}
+.sync-status{font-size:13px;margin:10px 0 0;color:#526574}.sync-grid{display:grid;grid-template-columns:1fr;gap:10px}.sync-actions{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:520px){body{padding:10px}.grid{gap:9px}.stats{grid-template-columns:1fr 1fr}.stat:last-child{grid-column:1/-1}.card{padding:13px}}
 @media print{
  body{max-width:none;background:white;padding:0;color:#000}
- header,.entry,.actions,.record button,.settings,.no-print,.annual-card,.monthly-card,.records-card,.monthly-detail-card{display:none!important}
- .card{box-shadow:none;border:0;border-radius:0;break-inside:avoid;margin:0;padding:0}
- h2{font-size:14px;margin-bottom:6px}
- table{font-size:9px}th,td{padding:3px 4px}
- .print-title{display:none!important}
- body.print-monthly .monthly-detail-card{display:block!important}
- body.print-monthly .monthly-detail-card table{font-size:8px;table-layout:fixed;width:100%}
- body.print-monthly .monthly-detail-card th,body.print-monthly .monthly-detail-card td{padding:2px 3px;white-space:normal;overflow-wrap:anywhere}
- body.print-monthly .monthly-detail-card .detail-date{width:12%}
- body.print-monthly .monthly-detail-card .detail-destination{width:19%}
- body.print-monthly .monthly-detail-card .detail-note{width:25%}
- body.print-monthly .monthly-detail-card .detail-km{width:10%}
- body.print-monthly .monthly-detail-card .detail-hours{width:10%}
- body.print-monthly .monthly-detail-card .detail-amount{width:12%}
- body.print-monthly .monthly-detail-card .detail-sign{width:12%}
- @page{size:A4 landscape;margin:8mm}
+ header,.entry,.actions,.record button,.settings,.no-print{display:none!important}
+ .card{box-shadow:none;border:1px solid #bbb;border-radius:0;break-inside:avoid;margin:8px 0;padding:10px}
+ h2{font-size:14px;margin-bottom:8px}
+ table{font-size:10px}th,td{padding:5px 4px}
+ .print-title{display:block!important}
+ @page{size:A4 portrait;margin:12mm}
 }
-
 .print-title{display:none}
 </style>
 </head>
@@ -95,20 +85,25 @@ th:first-child,td:first-child{text-align:left}
  <button class="secondary" id="restore">データを読み込む</button>
  <input id="file" type="file" accept="application/json" hidden>
 </div>
-<div style="border-top:1px solid #e4eaee;margin-top:14px;padding-top:12px">
- <h2 style="margin-bottom:8px">Googleドライブ連携</h2>
- <div class="grid">
-  <div class="full"><label for="driveUrl">Apps Script ウェブアプリURL</label><input id="driveUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec"></div>
-  <div class="full"><label for="driveToken">バックアップ認証キー</label><input id="driveToken" type="password" placeholder="Apps Scriptに設定したキー"></div>
- </div>
- <div class="actions" style="margin-top:10px"><button class="secondary" id="driveSave">連携設定を保存</button><button class="secondary" id="driveBackup">Googleドライブへ保存</button><button class="secondary" id="driveRestore">Googleドライブから復元</button></div>
- <p class="muted">初回のみ、同梱の Code.gs をGoogle Apps Scriptに貼り付けてウェブアプリとして公開します。詳しくはZIP内のREADMEを確認してください。</p>
- </div>
- <p class="muted">記録はこのブラウザ内に保存されます。機種変更・ブラウザ変更に備え、GoogleドライブまたはJSONファイルに定期バックアップしてください。</p>
+<p class="muted">Googleドライブ同期を設定すると、スマホとPCで同じ記録を利用できます。</p>
+</section>
+
+<section class="card settings">
+<h2>Googleドライブ自動同期</h2>
+<div class="sync-grid">
+ <div><label for="syncUrl">Apps Script ウェブアプリURL</label><input id="syncUrl" type="url" placeholder="https://script.google.com/macros/s/.../exec" autocomplete="url"></div>
+ <div><label for="syncToken">同期キー</label><input id="syncToken" type="password" placeholder="Apps Scriptと同じキー" autocomplete="off"></div>
+</div>
+<div class="sync-actions" style="margin-top:12px">
+ <button class="secondary" id="saveSync">同期設定を保存</button>
+ <button class="secondary" id="syncNow">今すぐ同期</button>
+</div>
+<p class="sync-status" id="syncStatus">同期未設定：URLと同期キーを登録してください。</p>
+<p class="muted">同じURL・同期キーをスマホとPCの両方に登録してください。記録の追加・削除後に自動保存し、アプリ起動時にも最新データを取得します。オフライン中の変更は端末内に保持し、次回オンライン時に同期します。</p>
 </section>
 
 <div class="print-title"><h2>日帰り出張記録・月別集計</h2><p id="printProfile"></p><p id="printYear"></p></div>
-<section class="card annual-card">
+<section class="card">
 <h2>年間集計</h2>
 <div class="stats">
  <div class="stat"><small>出張回数</small><strong id="totalTrips">0 回</strong></div>
@@ -117,7 +112,7 @@ th:first-child,td:first-child{text-align:left}
  <div class="stat"><small id="totalAmountLabel">年間出張金額</small><strong id="totalAmount">¥0</strong></div>
 </div>
 </section>
-<section class="card monthly-card">
+<section class="card">
 <h2>月別集計</h2>
 <div class="tablewrap"><table class="months">
 <thead><tr><th>月</th><th>回数</th><th>走行距離</th><th>外出時間</th><th id="monthAmountHead">金額</th></tr></thead>
@@ -125,21 +120,7 @@ th:first-child,td:first-child{text-align:left}
 <tfoot id="monthlyFoot"></tfoot>
 </table></div>
 </section>
-<section class="card monthly-detail-card">
-<h2>月別出張明細（A4印刷）</h2>
-<div class="actions no-print" style="align-items:end;margin-bottom:10px">
- <div><label for="detailMonth">対象年月</label><input id="detailMonth" type="month"></div>
- <button class="secondary" id="printMonth">この月の明細をA4印刷</button>
-</div>
-<p id="detailProfile" class="muted"></p>
-<h2 id="detailHeading">出張明細</h2>
-<div class="tablewrap"><table>
-<thead><tr><th class="detail-date">日付</th><th class="detail-destination">出張先</th><th class="detail-note">用件・備考</th><th class="detail-km">距離(km)</th><th class="detail-hours">外出時間</th><th class="detail-amount">金額</th><th class="detail-sign">確認</th></tr></thead>
-<tbody id="detailRows"></tbody><tfoot id="detailFoot"></tfoot>
-</table></div>
-</section>
-
-<section class="card records-card">
+<section class="card">
 <h2>出張記録一覧</h2>
 <div id="records"><p class="muted">まだ記録がありません。</p></div>
 </section>
@@ -149,18 +130,25 @@ th:first-child,td:first-child{text-align:left}
 const $=id=>document.getElementById(id);
 const KEY='daytrip_records_v1';
 const PROFILE_KEY='daytrip_profile_v1';
+const DELETED_KEY='daytrip_deleted_v1';
+const SYNC_CONFIG_KEY='daytrip_sync_config_v1';
+let deletedIds=[];
+try{deletedIds=JSON.parse(localStorage.getItem(DELETED_KEY)||'[]');if(!Array.isArray(deletedIds))deletedIds=[]}catch(e){deletedIds=[]}
+let syncConfig={url:'',token:''};
+try{syncConfig=Object.assign(syncConfig,JSON.parse(localStorage.getItem(SYNC_CONFIG_KEY)||'{}'))}catch(e){}
 let profile={company:'',employee:'',vehicle:''};
+let profileUpdatedAt=Number(localStorage.getItem('daytrip_profile_updated_v1')||0);
 try{profile=Object.assign(profile,JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'))}catch(e){}
 let records=[];
 try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
 const today=new Date();
 $('date').value=new Date(today.getTime()-today.getTimezoneOffset()*60000).toISOString().slice(0,10);
-$('year').value=today.getFullYear();$('detailMonth').value=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0');
+$('year').value=today.getFullYear();
 $('company').value=profile.company||'';$('employee').value=profile.employee||'';$('vehicle').value=profile.vehicle||'';
 const yen=n=>'¥'+Math.round(n||0).toLocaleString('ja-JP');
 const num=n=>(n||0).toLocaleString('ja-JP',{maximumFractionDigits:1});
-function saveLocal(){localStorage.setItem(KEY,JSON.stringify(records))}
-function saveProfile(){profile={company:$('company').value.trim(),employee:$('employee').value.trim(),vehicle:$('vehicle').value.trim()};localStorage.setItem(PROFILE_KEY,JSON.stringify(profile))}
+function saveLocal(){localStorage.setItem(KEY,JSON.stringify(records));localStorage.setItem(DELETED_KEY,JSON.stringify(deletedIds))}
+function saveProfile(){profile={company:$('company').value.trim(),employee:$('employee').value.trim(),vehicle:$('vehicle').value.trim()};profileUpdatedAt=Date.now();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));localStorage.setItem('daytrip_profile_updated_v1',String(profileUpdatedAt))}
 function escapeHtml(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function current(){return records.filter(r=>r.date&&Number(r.date.slice(0,4))===Number($('year').value)).sort((a,b)=>a.date.localeCompare(b.date))}
 function render(){
@@ -178,53 +166,19 @@ function render(){
  $('monthly').innerHTML=body;
  $('monthlyFoot').innerHTML=`<tr><th>年間合計</th><th>${totTrips}</th><th>${num(totKm)} km</th><th>${num(totHours)} 時間</th><th>${yen(totAmount)}</th></tr>`;
  $('records').innerHTML=rs.length?rs.slice().reverse().map(r=>`<div class="record"><div><b>${escapeHtml(r.date)}　${num(r.km)} km　外出 ${num(r.outingHours||0)} 時間　${yen(r.amount)}</b><small>出張先：${escapeHtml(r.destination||'未入力')} ／ ${escapeHtml(r.note||'備考なし')}</small></div><button class="danger" onclick="removeRecord('${r.id}')">削除</button></div>`).join(''):'<p class="muted">この年の記録はありません。</p>';
- renderMonthlyDetail();
 }
-function renderMonthlyDetail(){
- const month=$('detailMonth').value || (today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0'));
- const a=records.filter(r=>r.date&&r.date.slice(0,7)===month).sort((x,y)=>x.date.localeCompare(y.date));
- const label=$('amountLabel').value.trim()||'出張金額';
- $('detailHeading').textContent=month.replace('-','年')+'月 出張明細';
- $('detailProfile').textContent=[profile.company,profile.employee?'社員：'+profile.employee:'',profile.vehicle?'車両：'+profile.vehicle:''].filter(Boolean).join('　／　');
- $('detailRows').innerHTML=a.length?a.map(r=>`<tr><td>${escapeHtml(r.date.slice(5))}</td><td>${escapeHtml(r.destination||'')}</td><td>${escapeHtml(r.note||'')}</td><td>${num(r.km)}</td><td>${num(r.outingHours||0)}h</td><td>${yen(r.amount)}</td><td></td></tr>`).join(''):'<tr><td colspan="7">該当月の出張記録はありません。</td></tr>';
- const km=a.reduce((s,r)=>s+Number(r.km||0),0),hours=a.reduce((s,r)=>s+Number(r.outingHours||0),0),amount=a.reduce((s,r)=>s+Number(r.amount||0),0);
- $('detailFoot').innerHTML=`<tr><th colspan="3">合計（${a.length}件）</th><th>${num(km)} km</th><th>${num(hours)} h</th><th>${yen(amount)}</th><th></th></tr>`;
-}
-
-function removeRecord(id){if(confirm('この記録を削除しますか？')){records=records.filter(r=>r.id!==id);saveLocal();render()}}
+function removeRecord(id){if(confirm('この記録を削除しますか？')){records=records.filter(r=>r.id!==id);if(!deletedIds.includes(id))deletedIds.push(id);saveLocal();render();scheduleSync()}}
 $('save').addEventListener('click',()=>{
  const date=$('date').value,km=Number($('km').value),outingHours=Number($('outingHours').value),amount=Number($('amount').value||0);
  if(!date||$('km').value===''||$('outingHours').value===''){alert('日付・走行距離・外出時間を入力してください。');return}
  if(!Number.isFinite(km)||km<0||!Number.isFinite(outingHours)||outingHours<0||amount<0){alert('走行距離・外出時間・金額を確認してください。');return}
  saveProfile();
  records.push({id:String(Date.now())+Math.random().toString(16).slice(2),date,km:Math.round(km*10)/10,outingHours,amount,destination:$('destination').value.trim(),note:$('note').value.trim(),company:profile.company,employee:profile.employee,vehicle:profile.vehicle});
- saveLocal();$('year').value=Number(date.slice(0,4));$('km').value='';$('outingHours').value='';$('amount').value='';$('destination').value='';$('note').value='';render();
+ saveLocal();$('year').value=Number(date.slice(0,4));$('km').value='';$('outingHours').value='';$('amount').value='';$('destination').value='';$('note').value='';render();scheduleSync();
 });
 $('year').addEventListener('input',render);$('amountLabel').addEventListener('input',render);
-['company','employee','vehicle'].forEach(id=>$(id).addEventListener('change',()=>{saveProfile();render()}));
-$('print').addEventListener('click',()=>{document.body.classList.remove('print-monthly');window.print()});
-$('detailMonth').addEventListener('change',renderMonthlyDetail);
-$('printMonth').addEventListener('click',()=>{renderMonthlyDetail();document.body.classList.add('print-monthly');window.print();document.body.classList.remove('print-monthly')});
-window.addEventListener('afterprint',()=>document.body.classList.remove('print-monthly'));
-const DRIVE_CONFIG_KEY='daytrip_drive_config_v1';
-let driveConfig={url:'',token:''};
-try{driveConfig=Object.assign(driveConfig,JSON.parse(localStorage.getItem(DRIVE_CONFIG_KEY)||'{}'))}catch(e){}
-$('driveUrl').value=driveConfig.url||'';$('driveToken').value=driveConfig.token||'';
-$('driveSave').addEventListener('click',()=>{driveConfig={url:$('driveUrl').value.trim(),token:$('driveToken').value.trim()};localStorage.setItem(DRIVE_CONFIG_KEY,JSON.stringify(driveConfig));alert('Googleドライブ連携設定を保存しました。')});
-function checkDriveConfig(){driveConfig={url:$('driveUrl').value.trim(),token:$('driveToken').value.trim()};if(!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec/.test(driveConfig.url)||!driveConfig.token){alert('Apps ScriptのURLと認証キーを入力してください。');return false}localStorage.setItem(DRIVE_CONFIG_KEY,JSON.stringify(driveConfig));return true}
-$('driveBackup').addEventListener('click',()=>{
- if(!checkDriveConfig())return;
- const payload={records:records,profile:profile};
- fetch(driveConfig.url+'?token='+encodeURIComponent(driveConfig.token),{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(payload)})
- .then(()=>alert('Googleドライブへバックアップ送信を行いました。初回はGoogle Apps Scriptの実行権限を確認してください。保存先に「日帰り出張記録_GoogleDrive_backup.json」が作成・更新されます。'))
- .catch(()=>alert('送信できませんでした。URL・認証キー・インターネット接続を確認してください。'));
-});
-$('driveRestore').addEventListener('click',()=>{
- if(!checkDriveConfig())return;
- const cb='driveBackupCallback';
- window[cb]=result=>{delete window[cb];if(!result||!result.ok||!result.data||!Array.isArray(result.data.records)){alert('復元できませんでした：'+(result&&result.message||'バックアップが見つかりません'));return}if(confirm('現在の記録をGoogleドライブのバックアップで置き換えますか？')){records=result.data.records;profile=Object.assign(profile,result.data.profile||{});saveLocal();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));$('company').value=profile.company||'';$('employee').value=profile.employee||'';$('vehicle').value=profile.vehicle||'';render();alert('Googleドライブから復元しました。')}};
- const sc=document.createElement('script');sc.src=driveConfig.url+'?token='+encodeURIComponent(driveConfig.token)+'&callback='+cb;sc.onerror=()=>{delete window[cb];alert('Googleドライブに接続できません。URL・認証キーを確認してください。')};document.body.appendChild(sc);
-});
+['company','employee','vehicle'].forEach(id=>$(id).addEventListener('change',()=>{saveProfile();render();scheduleSync()}));
+$('print').addEventListener('click',()=>window.print());
 $('backup').addEventListener('click',()=>{
  const blob=new Blob([JSON.stringify(records,null,2)],{type:'application/json'}),a=document.createElement('a');
  a.href=URL.createObjectURL(blob);a.download='日帰り出張記録_backup.json';a.click();URL.revokeObjectURL(a.href);
@@ -232,7 +186,7 @@ $('backup').addEventListener('click',()=>{
 $('restore').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
- try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();if(confirm('現在の記録を読み込んだデータで置き換えますか？')){records=data;saveLocal();render()}}
+ try{const data=JSON.parse(await f.text());if(!Array.isArray(data))throw Error();if(confirm('現在の記録を読み込んだデータで置き換えますか？')){records=data;deletedIds=[];saveLocal();render();scheduleSync()}}
  catch(err){alert('読み込めませんでした。正しいバックアップファイルを選んでください。')}e.target.value='';
 });
 $('excel').addEventListener('click',()=>{
@@ -264,7 +218,69 @@ $('excel').addEventListener('click',()=>{
  XLSX.utils.book_append_sheet(wb,as,'年間集計');
  XLSX.writeFile(wb,`日帰り出張記録_${year}年.xlsx`);
 });
+// Google Drive sync: record-ID merge + deletion tombstones.
+let syncTimer=null, syncBusy=false;
+function syncMessage(message){$('syncStatus').textContent=message;}
+function loadSyncConfig(){ $('syncUrl').value=syncConfig.url||''; $('syncToken').value=syncConfig.token||''; }
+function saveSyncConfig(){
+ const url=$('syncUrl').value.trim(), token=$('syncToken').value.trim();
+ if(url && !/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(url)){alert('Apps Scriptの /exec で終わるウェブアプリURLを入力してください。');return false;}
+ syncConfig={url,token};localStorage.setItem(SYNC_CONFIG_KEY,JSON.stringify(syncConfig));
+ syncMessage(url&&token?'同期設定を保存しました。':'同期未設定：URLと同期キーを登録してください。');return true;
+}
+function jsonpGet(url){return new Promise((resolve,reject)=>{
+ const cb='driveSyncCb_'+Date.now()+'_'+Math.random().toString(36).slice(2);
+ const script=document.createElement('script');const timer=setTimeout(()=>{cleanup();reject(new Error('Googleドライブから応答がありません。URL・公開設定を確認してください。'))},20000);
+ function cleanup(){clearTimeout(timer);delete window[cb];script.remove()}
+ window[cb]=data=>{cleanup();resolve(data)};
+ script.onerror=()=>{cleanup();reject(new Error('Googleドライブの読み込みに失敗しました。'))};
+ script.src=url+(url.includes('?')?'&':'?')+'token='+encodeURIComponent(syncConfig.token)+'&callback='+encodeURIComponent(cb)+'&t='+Date.now();
+ document.head.appendChild(script);
+ });}
+async function pushSync(){
+ const payload={records,profile,profileUpdatedAt,deletedIds};
+ const url=syncConfig.url+'?token='+encodeURIComponent(syncConfig.token);
+ // text/plain is a CORS-simple request; Apps Script processes the body even though
+ // browsers intentionally hide the cross-origin response.
+ await fetch(url,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify(payload)});
+}
+function mergeRemote(remote){
+ const remoteRecords=Array.isArray(remote.records)?remote.records:[];
+ const allDeleted=new Set([...(deletedIds||[]),...(remote.deletedIds||[])]);
+ const map=new Map();
+ for(const r of [...remoteRecords,...records]) if(r&&r.id&&!allDeleted.has(r.id)) map.set(r.id,r);
+ records=Array.from(map.values()).sort((a,b)=>(a.date||'').localeCompare(b.date||''));
+ deletedIds=Array.from(allDeleted);
+ if(remote.profile && Object.keys(remote.profile).length && Number(remote.profileUpdatedAt||0)>=profileUpdatedAt){profile=Object.assign({},remote.profile);profileUpdatedAt=Number(remote.profileUpdatedAt)||Date.now();}
+ $('company').value=profile.company||'';$('employee').value=profile.employee||'';$('vehicle').value=profile.vehicle||'';
+ saveLocal();localStorage.setItem(PROFILE_KEY,JSON.stringify(profile));localStorage.setItem('daytrip_profile_updated_v1',String(profileUpdatedAt));
+}
+async function syncNow(showMessage=true){
+ if(syncBusy)return;
+ if(!syncConfig.url||!syncConfig.token){if(showMessage)syncMessage('同期未設定：URLと同期キーを登録してください。');return;}
+ if(!navigator.onLine){syncMessage('オフラインです。端末内に保存し、接続回復後に同期します。');return;}
+ syncBusy=true;syncMessage('Googleドライブと同期中…');
+ try{
+   const remote=await jsonpGet(syncConfig.url);
+   if(remote && remote.ok && remote.data){mergeRemote(remote.data);}
+   else if(remote && remote.message && !/まだありません/.test(remote.message)){throw new Error(remote.message)}
+   await pushSync();
+   // Confirm the write by reading the shared file again.
+   const check=await jsonpGet(syncConfig.url);
+   if(check&&check.ok&&check.data){mergeRemote(check.data);}
+   render();syncMessage('同期完了：'+new Date().toLocaleString('ja-JP'));
+ }catch(err){syncMessage('同期できませんでした。端末内には保存済みです。 '+err.message);}
+ finally{syncBusy=false;}
+}
+function scheduleSync(){if(!syncConfig.url||!syncConfig.token)return;clearTimeout(syncTimer);syncTimer=setTimeout(()=>syncNow(false),1200);}
+$('saveSync').addEventListener('click',()=>{if(saveSyncConfig())syncNow();});
+$('syncNow').addEventListener('click',()=>syncNow());
+window.addEventListener('online',()=>syncNow(false));
+window.addEventListener('focus',()=>syncNow(false));
+loadSyncConfig();
+
 render();
+if(syncConfig.url&&syncConfig.token)syncNow(false);
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(err => console.warn('Service worker registration failed:', err));
