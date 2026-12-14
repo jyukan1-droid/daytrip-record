@@ -277,6 +277,16 @@ $('saveSync').addEventListener('click',()=>{if(saveSyncConfig())syncNow();});
 $('syncNow').addEventListener('click',()=>syncNow());
 window.addEventListener('online',()=>syncNow(false));
 window.addEventListener('focus',()=>syncNow(false));
+ // アプリ表示中は30秒ごとに自動同期
+setInterval(() => {
+  if (
+    document.visibilityState === 'visible' &&
+    syncConfig.url &&
+    syncConfig.token
+  ) {
+    syncNow(false);
+  }
+}, 30000);
 loadSyncConfig();
 
 render();
