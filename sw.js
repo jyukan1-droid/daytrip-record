@@ -1,5 +1,4 @@
-```javascript
-const CACHE_NAME = 'daytrip-record-pwa-v4';
+const CACHE_NAME = 'daytrip-record-pwa-v5';
 
 const APP_SHELL = [
   './',
@@ -35,16 +34,19 @@ self.addEventListener('fetch', event => {
 
   if (url.origin !== self.location.origin) return;
 
-  // HTMLはネットワーク優先
+  // HTMLはブラウザキャッシュを使わず、ネットワークから取得
   if (request.mode === 'navigate' ||
       url.pathname.endsWith('.html') ||
       url.pathname.endsWith('/')) {
 
     event.respondWith(
-      fetch(request)
+      fetch(new Request(request, { cache: 'no-store' }))
         .then(response => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME)
+              .then(cache => cache.put(request, copy));
+          }
           return response;
         })
         .catch(() => caches.match(request))
@@ -59,11 +61,13 @@ self.addEventListener('fetch', event => {
       if (cached) return cached;
 
       return fetch(request).then(response => {
-        const copy = response.clone();
-        caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
+        if (response.ok) {
+          const copy = response.clone();
+          caches.open(CACHE_NAME)
+            .then(cache => cache.put(request, copy));
+        }
         return response;
       });
     })
   );
 });
-```
